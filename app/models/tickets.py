@@ -1,3 +1,4 @@
+
 from datetime import datetime, timezone
 
 from sqlalchemy import String, Text, DateTime, ForeignKey
@@ -9,6 +10,8 @@ from app.database import Base
 class OrderStatus:
     PENDING = "pending"
     ACCEPTED = "accepted"
+    COMPLETED = "completed"
+    REJECTED = "rejected"
     CLOSED = "closed"
 
 

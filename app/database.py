@@ -31,3 +31,4 @@ def init_db() -> None:
     from app.models import notes, tickets, users 
 
     Base.metadata.create_all(bind=engine)
+

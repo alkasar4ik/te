@@ -22,13 +22,55 @@
                 <strong>Статус:</strong>
 
                 {% if order.status == "pending" %}
-                    Очікує розгляду
+
+                    <span class="status pending">
+                        Очікує розгляду
+                    </span>
+
                 {% elif order.status == "accepted" %}
-                    Прийнята
+
+                    {% if current_user.role == "client" %}
+                        <span class="status accepted">
+                            Ваша заявка прийнята!
+                        </span>
+                    {% else %}
+                        <span class="status accepted">
+                            Заявка прийнята
+                        </span>
+                    {% endif %}
+
+                {% elif order.status == "completed" %}
+
+                    {% if current_user.role == "client" %}
+
+                        <div class="notification">
+                            <h3>✓ Ваша робота успішно виконана!</h3>
+                            <p>
+                                Роботу завершено.
+                                Можете прийти та забрати своє замовлення.
+                            </p>
+                        </div>
+
+                    {% else %}
+
+                        <span class="status completed">
+                            Виконано — очікує отримання
+                        </span>
+
+                    {% endif %}
+
                 {% elif order.status == "rejected" %}
-                    Відхилена
+
+                    <span class="status rejected">
+                        Заявку відхилено
+                    </span>
+
                 {% elif order.status == "closed" %}
-                    Закрита
+
+                    <span class="status closed">
+                        Заявку закрито
+                    </span>
+
                 {% endif %}
             </p>
 
@@ -76,19 +118,23 @@
             {% if order.status == "pending" %}
 
                 <form action="/orders/{{ order.id }}/accept" method="post">
-                    <button type="submit">Прийняти заявку</button>
+                    <button type="submit">
+                        Прийняти заявку
+                    </button>
                 </form>
 
                 <form action="/orders/{{ order.id }}/reject" method="post">
-                    <button type="submit">Відхилити заявку</button>
+                    <button type="submit">
+                        Відхилити заявку
+                    </button>
                 </form>
 
-            {% endif %}
+            {% elif order.status == "accepted" %}
 
-            {% if order.status == "accepted" %}
-
-                <form action="/orders/{{ order.id }}/close" method="post">
-                    <button type="submit">Закрити заявку</button>
+                <form action="/orders/{{ order.id }}/complete" method="post">
+                    <button type="submit">
+                        ✓ Роботу виконано
+                    </button>
                 </form>
 
             {% endif %}
@@ -97,13 +143,17 @@
 
         <br>
 
-        <a href="/orders/" class="btn">Назад до заявок</a>
+        <a href="/orders/" class="btn">
+            Назад до заявок
+        </a>
 
     {% else %}
 
         <h2>Заявку не знайдено</h2>
 
-        <a href="/orders/" class="btn">Назад</a>
+        <a href="/orders/" class="btn">
+            Назад
+        </a>
 
     {% endif %}
 

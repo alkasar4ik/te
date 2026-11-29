@@ -1,0 +1,70 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="admin-container">
+
+    <h1>Керування користувачами</h1>
+
+    <p>Знайдіть користувача за електронною поштою та змініть його роль.</p>
+
+    <form action="/admin/users" method="post">
+        <input
+            type="email"
+            name="email"
+            placeholder="Введіть email користувача"
+            required
+        >
+
+        <button type="submit">Знайти користувача</button>
+    </form>
+
+    {% if message %}
+        <p>{{ message }}</p>
+    {% endif %}
+
+    {% if user %}
+        <div class="user-card">
+
+            <h2>{{ user.full_name }}</h2>
+
+            <p>Email: {{ user.email }}</p>
+            <p>Телефон: {{ user.phone }}</p>
+            <p>Поточна роль: {{ user.role }}</p>
+
+            <form action="/admin/users/change-role" method="post">
+
+                <input
+                    type="hidden"
+                    name="email"
+                    value="{{ user.email }}"
+                >
+
+                <select name="role" required>
+                    <option value="client"
+                        {% if user.role == "client" %}selected{% endif %}>
+                        Client
+                    </option>
+
+                    <option value="master"
+                        {% if user.role == "master" %}selected{% endif %}>
+                        Master
+                    </option>
+
+                    <option value="admin"
+                        {% if user.role == "admin" %}selected{% endif %}>
+                        Admin
+                    </option>
+                </select>
+
+                <button type="submit">Змінити роль</button>
+
+            </form>
+
+        </div>
+    {% endif %}
+
+</div>
+
+{% endblock %}

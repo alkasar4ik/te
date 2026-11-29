@@ -1,5 +1,9 @@
 
-from fastapi import APIRouter, Depends, Form, Request
+import logging
+import secrets
+from datetime import datetime, timedelta, timezone
+
+from fastapi import APIRouter, Depends, Form, Request, HTTPException
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select, or_
@@ -8,6 +12,9 @@ from pwdlib import PasswordHash
 
 from app.database import get_db
 from app.models.users import User, UserRole
+
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -170,6 +177,64 @@ def login_submit(
         url="/orders/",
         status_code=303
     )
+
+
+@router.post("/telegram/link")
+def create_telegram_link(
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    user_id = request.session.get("user_id")
+
+    if not user_id:
+        raise HTTPException(
+            status_code=401,
+            detail="Спочатку увійдіть в акаунт"
+        )
+
+    user = db.get(User, user_id)
+
+    if not user or not user.is_active:
+        raise HTTPException(
+            status_code=401,
+            detail="Користувача не знайдено"
+        )
+
+    code = str(secrets.randbelow(90000000) + 10000000)
+
+    existing_code = db.scalars(
+        select(User).where(
+            User.telegram_link_code == code
+        )
+    ).first()
+
+    while existing_code:
+        code = str(secrets.randbelow(90000000) + 10000000)
+
+        existing_code = db.scalars(
+            select(User).where(
+                User.telegram_link_code == code
+            )
+        ).first()
+
+    user.telegram_link_code = code
+    user.telegram_link_expires_at = (
+        datetime.now(timezone.utc) + timedelta(minutes=10)
+    )
+
+    db.commit()
+
+    logger.info(
+        "Створено код прив'язки Telegram для користувача #%s",
+        user.id
+    )
+
+    return {
+        "message": "Код створено",
+        "code": code,
+        "instruction": "Надішліть боту команду /start " + code,
+        "expires_in_minutes": 10
+    }
 
 
 @router.get("/logout")

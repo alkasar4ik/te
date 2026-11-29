@@ -42,6 +42,18 @@ class User(Base):
         Boolean, default=True
     )
 
+    telegram_id: Mapped[str | None] = mapped_column(
+        String(50), nullable=True, default=None
+    )
+
+    telegram_link_code: Mapped[str | None] = mapped_column(
+        String(10), nullable=True, default=None
+    )
+
+    telegram_link_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc)

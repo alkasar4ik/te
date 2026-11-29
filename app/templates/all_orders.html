@@ -10,7 +10,9 @@
     <h2>Список заявок</h2>
 
     {% if current_user.role == "client" %}
-        <a href="/orders/create" class="btn">Створити заявку</a>
+        <a href="/orders/create" class="btn">
+            Створити заявку
+        </a>
     {% endif %}
 
     {% for order in orders %}
@@ -23,19 +25,63 @@
 
             <p>
                 Статус:
+
                 {% if order.status == "pending" %}
-                    Очікує розгляду
+
+                    <span class="status pending">
+                        Очікує розгляду
+                    </span>
+
                 {% elif order.status == "accepted" %}
-                    Прийнята
+
+                    {% if current_user.role == "client" %}
+                        <span class="status accepted">
+                            Ваша заявка прийнята!
+                        </span>
+                    {% else %}
+                        <span class="status accepted">
+                            Заявка прийнята
+                        </span>
+                    {% endif %}
+
+                {% elif order.status == "completed" %}
+
+                    {% if current_user.role == "client" %}
+
+                        <div class="notification">
+                            <h3>✓ Ваша заявка успішно виконана!</h3>
+                            <p>
+                                Роботу завершено.
+                                Можете прийти та забрати своє замовлення.
+                            </p>
+                        </div>
+
+                    {% else %}
+
+                        <span class="status completed">
+                            Роботу виконано — очікує отримання
+                        </span>
+
+                    {% endif %}
+
                 {% elif order.status == "rejected" %}
-                    Відхилена
+
+                    <span class="status rejected">
+                        Заявку відхилено
+                    </span>
+
                 {% elif order.status == "closed" %}
-                    Закрита
+
+                    <span class="status closed">
+                        Заявку закрито
+                    </span>
+
                 {% endif %}
             </p>
 
             <p>
                 Пріоритет:
+
                 {% if order.priority == "low" %}
                     Низький
                 {% elif order.priority == "medium" %}
@@ -55,12 +101,33 @@
 
                 {% if order.status == "pending" %}
 
-                    <form method="post" action="/orders/{{ order.id }}/accept">
-                        <button type="submit">Прийняти</button>
+                    <form method="post"
+                          action="/orders/{{ order.id }}/accept">
+
+                        <button type="submit">
+                            Прийняти
+                        </button>
+
                     </form>
 
-                    <form method="post" action="/orders/{{ order.id }}/reject">
-                        <button type="submit">Відхилити</button>
+                    <form method="post"
+                          action="/orders/{{ order.id }}/reject">
+
+                        <button type="submit">
+                            Відхилити
+                        </button>
+
+                    </form>
+
+                {% elif order.status == "accepted" %}
+
+                    <form method="post"
+                          action="/orders/{{ order.id }}/complete">
+
+                        <button type="submit">
+                            Роботу виконано
+                        </button>
+
                     </form>
 
                 {% endif %}

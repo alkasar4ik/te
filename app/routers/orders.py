@@ -1,5 +1,7 @@
 
-from fastapi import APIRouter, Depends, Form, Request, HTTPException
+import logging
+
+from fastapi import APIRouter, Depends, Form, Request, HTTPException, BackgroundTasks
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
@@ -7,10 +9,14 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.tickets import Order, OrderStatus, OrderPriority
 from app.models.users import User, UserRole
+from app.tg_service.telegram_notify import notify_ticket_status_changes
+
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
 templates = Jinja2Templates(directory="app/templates")
+
+logger = logging.getLogger(__name__)
 
 
 def get_current_user(request: Request, db: Session):
@@ -36,6 +42,30 @@ def check_staff(user: User):
         )
 
 
+def send_status_notification(
+    background_tasks: BackgroundTasks,
+    order: Order,
+    old_status: str,
+    new_status: str
+):
+    client = order.client
+
+    if not client or not client.telegram_id:
+        logger.warning(
+            f"Немає Telegram ID для клієнта заявки #{order.id}"
+        )
+        return
+
+    background_tasks.add_task(
+        notify_ticket_status_changes,
+        client.telegram_id,
+        order.id,
+        order.title,
+        old_status,
+        new_status
+    )
+
+
 @router.get("/")
 def list_pending_orders(
     request: Request,
@@ -49,14 +79,18 @@ def list_pending_orders(
             status_code=303
         )
 
-    query = db.query(Order).filter(
-        Order.status == OrderStatus.PENDING
-    )
+    query = db.query(Order)
 
     if user.role == UserRole.CLIENT:
-        query = query.filter(Order.client_id == user.id)
+        query = query.filter(
+            Order.client_id == user.id
+        )
+    else:
+        query = query.filter(
+            Order.status == OrderStatus.PENDING
+        )
 
-    orders = query.all()
+    orders = query.order_by(Order.id.desc()).all()
 
     return templates.TemplateResponse(
         request=request,
@@ -127,6 +161,10 @@ def create_order(
     db.commit()
     db.refresh(new_order)
 
+    logger.info(
+        f"Створено заявку #{new_order.id}, клієнт #{user.id}"
+    )
+
     return RedirectResponse(
         url="/orders/",
         status_code=303
@@ -149,8 +187,11 @@ def list_accepted_orders(
     check_staff(user)
 
     orders = db.query(Order).filter(
-        Order.status == OrderStatus.ACCEPTED
-    ).all()
+        Order.status.in_([
+            OrderStatus.ACCEPTED,
+            OrderStatus.COMPLETED
+        ])
+    ).order_by(Order.id.desc()).all()
 
     return templates.TemplateResponse(
         request=request,
@@ -206,6 +247,7 @@ def detail_order(
 def accept_order(
     order_id: int,
     request: Request,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db)
 ):
     user = get_current_user(request, db)
@@ -233,53 +275,22 @@ def accept_order(
             status_code=400,
             detail="Цю заявку вже опрацьовано"
         )
+
+    old_status = order.status
 
     order.status = OrderStatus.ACCEPTED
     order.master_id = user.id
 
     db.commit()
 
-    return RedirectResponse(
-        url=f"/orders/{order_id}",
-        status_code=303
+    send_status_notification(
+        background_tasks,
+        order,
+        old_status,
+        order.status
     )
 
-
-@router.post("/{order_id}/reject")
-def reject_order(
-    order_id: int,
-    request: Request,
-    db: Session = Depends(get_db)
-):
-    user = get_current_user(request, db)
-
-    if not user:
-        return RedirectResponse(
-            url="/users/login",
-            status_code=303
-        )
-
-    check_staff(user)
-
-    order = db.query(Order).filter(
-        Order.id == order_id
-    ).first()
-
-    if not order:
-        raise HTTPException(
-            status_code=404,
-            detail="Заявку не знайдено"
-        )
-
-    if order.status != OrderStatus.PENDING:
-        raise HTTPException(
-            status_code=400,
-            detail="Цю заявку вже опрацьовано"
-        )
-
-    order.status = OrderStatus.REJECTED
-
-    db.commit()
+    logger.info(f"Заявку #{order.id} прийняв майстер #{user.id}")
 
     return RedirectResponse(
         url=f"/orders/{order_id}",
@@ -287,10 +298,11 @@ def reject_order(
     )
 
 
-@router.post("/{order_id}/close")
-def close_order(
+@router.post("/{order_id}/complete")
+def complete_order(
     order_id: int,
     request: Request,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db)
 ):
     user = get_current_user(request, db)
@@ -316,14 +328,133 @@ def close_order(
     if order.status != OrderStatus.ACCEPTED:
         raise HTTPException(
             status_code=400,
-            detail="Закрити можна тільки прийняту заявку"
+            detail="Можна виконати тільки прийняту заявку"
         )
+
+    old_status = order.status
+
+    order.status = OrderStatus.COMPLETED
+
+    db.commit()
+
+    send_status_notification(
+        background_tasks,
+        order,
+        old_status,
+        order.status
+    )
+
+    logger.info(f"Заявку #{order.id} виконано")
+
+    return RedirectResponse(
+        url="/orders/accepted",
+        status_code=303
+    )
+
+
+@router.post("/{order_id}/reject")
+def reject_order(
+    order_id: int,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db)
+):
+    user = get_current_user(request, db)
+
+    if not user:
+        return RedirectResponse(
+            url="/users/login",
+            status_code=303
+        )
+
+    check_staff(user)
+
+    order = db.query(Order).filter(
+        Order.id == order_id
+    ).first()
+
+    if not order:
+        raise HTTPException(
+            status_code=404,
+            detail="Заявку не знайдено"
+        )
+
+    if order.status != OrderStatus.PENDING:
+        raise HTTPException(
+            status_code=400,
+            detail="Цю заявку вже опрацьовано"
+        )
+
+    old_status = order.status
+
+    order.status = OrderStatus.REJECTED
+
+    db.commit()
+
+    send_status_notification(
+        background_tasks,
+        order,
+        old_status,
+        order.status
+    )
+
+    logger.info(f"Заявку #{order.id} відхилено")
+
+    return RedirectResponse(
+        url="/orders/",
+        status_code=303
+    )
+
+
+@router.post("/{order_id}/close")
+def close_order(
+    order_id: int,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db)
+):
+    user = get_current_user(request, db)
+
+    if not user:
+        return RedirectResponse(
+            url="/users/login",
+            status_code=303
+        )
+
+    check_staff(user)
+
+    order = db.query(Order).filter(
+        Order.id == order_id
+    ).first()
+
+    if not order:
+        raise HTTPException(
+            status_code=404,
+            detail="Заявку не знайдено"
+        )
+
+    if order.status != OrderStatus.COMPLETED:
+        raise HTTPException(
+            status_code=400,
+            detail="Закрити можна тільки виконану заявку"
+        )
+
+    old_status = order.status
 
     order.status = OrderStatus.CLOSED
 
     db.commit()
 
+    send_status_notification(
+        background_tasks,
+        order,
+        old_status,
+        order.status
+    )
+
+    logger.info(f"Заявку #{order.id} закрито")
+
     return RedirectResponse(
-        url=f"/orders/{order_id}",
+        url="/orders/accepted",
         status_code=303
     )
