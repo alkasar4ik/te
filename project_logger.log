@@ -7,3 +7,12 @@
 2026-11-29 11:07:05,837 - INFO | orders.py - Створено заявку #1, клієнт #2
 2026-11-29 11:07:10,732 - WARNING | orders.py - Немає Telegram ID для клієнта заявки #1
 2026-11-29 11:07:10,732 - INFO | orders.py - Заявку #1 прийняв майстер #1
+2026-12-04 11:56:19,214 - ERROR | telegram_notify.py - Не задано BOT_TOKEN. Telegram-бот не запущений.
+2026-12-04 11:57:38,240 - INFO | telegram_notify.py - Telegram-бот запускається...
+2026-12-04 11:57:38,241 - INFO | dispatcher.py - Start polling
+2026-12-04 11:57:38,525 - INFO | dispatcher.py - Run polling for bot @ServisDeskPbot id=9167779207 - 'ServiceDesk'
+2026-12-04 11:58:03,084 - INFO | orders.py - Створено заявку #7, клієнт #2
+2026-12-04 11:58:15,203 - INFO | orders.py - Заявку #7 прийняв майстер #1
+2026-12-04 11:58:15,693 - INFO | telegram_notify.py - Сповіщення надіслано для заявки #7
+2026-12-04 11:58:19,453 - INFO | orders.py - Заявку #7 виконано
+2026-12-04 11:58:19,915 - INFO | telegram_notify.py - Сповіщення надіслано для заявки #7
