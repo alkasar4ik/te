@@ -1,9 +1,10 @@
-
 import asyncio
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -11,13 +12,15 @@ from app.database import init_db
 from app.routers import orders, user, admin
 from app.tg_service.telegram_notify import run_telegram_bot
 
+BASE_DIR = Path(__file__).resolve().parent
+STATIC_DIR = BASE_DIR / "app" / "static"
 
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s | %(filename)s - %(message)s",
     handlers=[
         logging.FileHandler(
-            "project_logger.log",
+            BASE_DIR / "project_logger.log",
             mode="a",
             encoding="utf-8"
         ),
@@ -47,6 +50,13 @@ app = FastAPI(
     description="Система керування заявками",
     version="1.0.0",
     lifespan=lifespan
+)
+
+
+app.mount(
+    "/static",
+    StaticFiles(directory=STATIC_DIR),
+    name="static"
 )
 
 

@@ -5,280 +5,164 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>{% block title %}ServiceDesk{% endblock %}</title>
+    <title>{% block title %}ServiceDesk Plus{% endblock %}</title>
 
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+    <meta name="theme-color" content="#090e1a">
+    <meta name="description" content="ServiceDesk Plus — система керування заявками та технічною підтримкою.">
 
-        body {
-            font-family: Arial, sans-serif;
-            background: #111827;
-            color: white;
-            min-height: 100vh;
-        }
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-        header {
-            background: #1f2937;
-            padding: 20px 40px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid #374151;
-        }
-
-        header h1 {
-            color: #60a5fa;
-            font-size: 24px;
-        }
-
-        nav {
-            display: flex;
-            gap: 20px;
-            flex-wrap: wrap;
-        }
-
-        nav a {
-            color: white;
-            text-decoration: none;
-            transition: 0.2s;
-        }
-
-        nav a:hover {
-            color: #60a5fa;
-        }
-
-        main {
-            max-width: 1100px;
-            margin: 40px auto;
-            padding: 20px;
-        }
-
-        .container {
-            background: #1f2937;
-            padding: 25px;
-            border-radius: 12px;
-        }
-
-        h2 {
-            margin-bottom: 20px;
-        }
-
-        input, textarea {
-            width: 100%;
-            padding: 12px;
-            margin: 10px 0;
-            border-radius: 6px;
-            border: 1px solid #374151;
-            background: #111827;
-            color: white;
-        }
-
-        button, .btn {
-            display: inline-block;
-            background: #3b82f6;
-            color: white;
-            border: none;
-            padding: 10px 18px;
-            border-radius: 6px;
-            cursor: pointer;
-            text-decoration: none;
-            margin-top: 8px;
-        }
-
-        button:hover, .btn:hover {
-            background: #2563eb;
-        }
-
-        .order {
-            background: #111827;
-            padding: 18px;
-            margin-top: 15px;
-            border-radius: 8px;
-            border: 1px solid #374151;
-        }
-
-        .order h3 {
-            margin-bottom: 12px;
-        }
-
-        .order p {
-            margin: 12px 0;
-            color: #d1d5db;
-        }
-
-        .status {
-            display: inline-block;
-            padding: 6px 12px;
-            border-radius: 6px;
-            font-size: 13px;
-            font-weight: bold;
-        }
-
-        .status.pending {
-            background: #854d0e;
-            color: #fef08a;
-        }
-
-        .status.accepted {
-            background: #14532d;
-            color: #86efac;
-        }
-
-        .status.completed {
-            background: #1e3a8a;
-            color: #93c5fd;
-        }
-
-        .status.rejected {
-            background: #7f1d1d;
-            color: #fca5a5;
-        }
-
-        .status.closed {
-            background: #374151;
-            color: #d1d5db;
-        }
-
-        .notification {
-            background: #14532d;
-            border: 1px solid #22c55e;
-            border-radius: 10px;
-            padding: 18px;
-            margin: 15px 0;
-        }
-
-        .notification h3 {
-            color: #86efac;
-            margin-bottom: 10px;
-        }
-
-        .notification p {
-            color: #dcfce7;
-        }
-
-        .error {
-            color: #f87171;
-            margin-bottom: 15px;
-        }
-
-        .success {
-            color: #4ade80;
-            margin-bottom: 15px;
-        }
-
-        .telegram-box {
-            max-width: 1100px;
-            margin: 20px auto 0;
-            padding: 20px;
-            background: #1f2937;
-            border: 1px solid #374151;
-            border-radius: 10px;
-        }
-
-        .telegram-box h3 {
-            color: #60a5fa;
-            margin-bottom: 10px;
-        }
-
-        .telegram-box p {
-            color: #d1d5db;
-            margin: 10px 0;
-        }
-
-        #telegram-command {
-            color: #86efac;
-            font-weight: bold;
-            margin: 12px 0;
-        }
-
-        @media (max-width: 700px) {
-            header {
-                flex-direction: column;
-                gap: 18px;
-                padding: 20px;
-            }
-
-            nav {
-                justify-content: center;
-            }
-
-            main {
-                margin: 15px auto;
-            }
-
-            .telegram-box {
-                margin: 15px;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="{{ url_for('static', path='/style.css') }}">
 </head>
 
 <body>
 
-<header>
-    <h1>ServiceDesk Plus</h1>
+<div class="background-glow"></div>
 
-    <nav>
-        {% if current_user is defined and current_user %}
+<header class="site-header">
+    <div class="header-inner">
 
-            <a href="/orders/">Заявки</a>
+        <a href="/orders/" class="brand">
+            <div class="brand-icon">
+                <span>SD</span>
+            </div>
 
-            {% if current_user.role == "client" %}
-                <a href="/orders/create">Створити заявку</a>
+            <div class="brand-text">
+                <span class="brand-name">ServiceDesk<span>Plus</span></span>
+                <span class="brand-subtitle">SERVICE MANAGEMENT SYSTEM</span>
+            </div>
+        </a>
+
+        <nav class="main-nav">
+
+            {% if current_user is defined and current_user %}
+
+                <a href="/orders/" class="nav-link">
+                    <span class="nav-indicator"></span>
+                    Заявки
+                </a>
+
+                {% if current_user.role == "client" %}
+                    <a href="/orders/create" class="nav-link">
+                        Створити заявку
+                    </a>
+                {% endif %}
+
+                {% if current_user.role == "master" or current_user.role == "admin" %}
+                    <a href="/orders/accepted" class="nav-link">
+                        Прийняті заявки
+                    </a>
+                {% endif %}
+
+                {% if current_user.role == "admin" %}
+                    <a href="/admin/users" class="nav-link">
+                        Керування ролями
+                    </a>
+                {% endif %}
+
+                <div class="nav-divider"></div>
+
+                <a href="/users/logout" class="nav-logout">
+                    Вийти
+                    <span>↗</span>
+                </a>
+
+            {% else %}
+
+                <a href="/users/login" class="nav-link">
+                    Увійти
+                </a>
+
+                <a href="/users/register" class="nav-register">
+                    Створити акаунт
+                    <span>→</span>
+                </a>
+
             {% endif %}
 
-            {% if current_user.role == "master" or current_user.role == "admin" %}
-                <a href="/orders/accepted">Прийняті заявки</a>
-            {% endif %}
+        </nav>
 
-            {% if current_user.role == "admin" %}
-                <a href="/admin/users">Керування ролями</a>
-            {% endif %}
-
-            <a href="/users/logout">Вийти</a>
-
-        {% else %}
-
-            <a href="/users/login">Увійти</a>
-            <a href="/users/register">Реєстрація</a>
-
-        {% endif %}
-    </nav>
+    </div>
 </header>
 
-{% if current_user is defined and current_user %}
-<div class="telegram-box">
-    <h3>Telegram-сповіщення</h3>
+<div class="page-wrapper">
 
-    {% if current_user.telegram_id %}
-        <p>Telegram вже прив'язаний до вашого акаунта.</p>
-        <button type="button" onclick="createTelegramLink()">
-            Переприв'язати Telegram
-        </button>
-    {% else %}
-        <p>Прив'яжіть Telegram, щоб отримувати повідомлення про зміни статусу заявок.</p>
-        <button type="button" onclick="createTelegramLink()">
-            Прив'язати Telegram
-        </button>
+    {% if current_user is defined and current_user %}
+
+    <section class="telegram-box">
+
+        <div class="telegram-info">
+            <div class="telegram-icon">✈</div>
+
+            <div>
+                <h3>Telegram Notifications</h3>
+
+                {% if current_user.telegram_id %}
+                    <p>
+                        Ваш Telegram успішно підключений.
+                        Сповіщення активні.
+                    </p>
+                {% else %}
+                    <p>
+                        Підключіть Telegram, щоб отримувати
+                        повідомлення про зміни заявок.
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="telegram-action">
+
+            {% if current_user.telegram_id %}
+                <span class="telegram-connected">
+                    <span></span> Підключено
+                </span>
+            {% endif %}
+
+            <button type="button"
+                    class="telegram-button"
+                    onclick="createTelegramLink()">
+
+                {% if current_user.telegram_id %}
+                    Перепідключити
+                {% else %}
+                    Підключити Telegram
+                {% endif %}
+
+                <span>→</span>
+            </button>
+
+        </div>
+
+        <div id="telegram-result" class="telegram-result"></div>
+
+    </section>
+
     {% endif %}
 
-    <div id="telegram-result"></div>
-</div>
-{% endif %}
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
 
-<main>
-    {% block content %}{% endblock %}
-</main>
+    <footer class="site-footer">
+        <div class="footer-line"></div>
+
+        <div class="footer-content">
+            <span>© 2026 ServiceDesk Plus</span>
+            <span>Built for better support <span class="footer-dot">●</span></span>
+        </div>
+    </footer>
+
+</div>
 
 <script>
     async function createTelegramLink() {
         const result = document.getElementById("telegram-result");
 
-        result.textContent = "Створюємо код...";
+        result.innerHTML = "";
+        result.textContent = "Створюємо код прив'язки...";
 
         try {
             const response = await fetch("/users/telegram/link", {
@@ -292,22 +176,45 @@
                 return;
             }
 
-            result.innerHTML = `
-                <p>Ваш код прив'язки:</p>
-                <h2>${data.code}</h2>
-                <p>Надішліть боту команду:</p>
-                <p id="telegram-command"></p>
-                <button type="button" onclick="copyTelegramCommand()">
-                    Скопіювати команду
-                </button>
-                <p>Код дійсний 10 хвилин.</p>
-                <a href="https://t.me/ServisDeskPbot" target="_blank">
-                    Відкрити Telegram-бота
-                </a>
-            `;
+            result.innerHTML = "";
 
-            document.getElementById("telegram-command").textContent =
-                data.instruction;
+            const title = document.createElement("p");
+            title.textContent = "Ваш код прив'язки:";
+
+            const code = document.createElement("h2");
+            code.textContent = data.code;
+
+            const instructionTitle = document.createElement("p");
+            instructionTitle.textContent = "Надішліть боту команду:";
+
+            const command = document.createElement("p");
+            command.id = "telegram-command";
+            command.textContent = data.instruction;
+
+            const copyButton = document.createElement("button");
+            copyButton.type = "button";
+            copyButton.className = "telegram-button";
+            copyButton.textContent = "Скопіювати команду";
+            copyButton.onclick = copyTelegramCommand;
+
+            const expiration = document.createElement("p");
+            expiration.textContent = "Код дійсний 10 хвилин.";
+
+            const botLink = document.createElement("a");
+            botLink.href = "https://t.me/ServisDeskPbot";
+            botLink.target = "_blank";
+            botLink.rel = "noopener noreferrer";
+            botLink.textContent = "Відкрити Telegram-бота →";
+
+            result.append(
+                title,
+                code,
+                instructionTitle,
+                command,
+                copyButton,
+                expiration,
+                botLink
+            );
 
         } catch (error) {
             result.textContent = "Помилка з'єднання із сервером.";
